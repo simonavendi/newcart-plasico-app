@@ -1,25 +1,16 @@
-# BOX NOW — disable COD (наложен платеж)
+# BOX NOW — enable COD (наложен платеж)
 
 **Verify:** http://127.0.0.1:8780/index.html
 
 ## Goal
 
-When delivery locker courier is **BOX NOW**, **Наложен платеж** stays visible but greyed out and not selectable.
+When delivery locker courier is **BOX NOW**, **Наложен платеж** stays selectable (same as Speedy / Еконт автомат).
 
-**Speedy автомат** and **Еконт автомат** keep COD enabled.
-
-If COD was selected and the user switches to BOX NOW locker, deselect COD. Re-enable COD when leaving BOX NOW (other locker carrier, office, address, store).
+Hint no longer says COD is unsupported; keeps 48h stay note.
 
 ## Change
 
-`syncCodForShipMethod` blocks COD only when:
-
-- ship method is `boxnow` (До автомат), **and**
-- `locker_courier` is `boxnow`
-
-Speedy / Econt locker carriers clear the disabled state.
-
-Locker courier `change` also calls `syncCodForShipMethod`.
+`syncCodForShipMethod` always enables COD (no boxnow block).
 
 ## Verify
 

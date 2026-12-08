@@ -1108,40 +1108,17 @@ border-color:#ff6100;background:#fff
     if (typeof syncAsideDelivery === "function") syncAsideDelivery();
   }
 
-  /** BOX NOW locker only: COD visible but greyed out / not selectable.
-   * Speedy / Еконт автомат keep COD enabled. */
+  /** COD (наложен платеж) enabled for all ship methods, including BOX NOW. */
   function syncCodForShipMethod(shipVal) {
-    var val = shipVal;
-    if (val == null) {
-      var mode = document.querySelector('input[name="ship_to_id[2]"]:checked');
-      val = mode ? mode.value : "boxnow";
-    }
     var cod = document.querySelector('input[name="payment_id"][value="1"]');
     if (!cod) return;
     var row = cod.closest("label") || cod;
-    var blockCod = false;
-    if (val === "boxnow") {
-      var lc = document.querySelector('input[name="locker_courier"]:checked');
-      var lcv = lc ? String(lc.value || "") : "boxnow";
-      blockCod = lcv === "boxnow";
-    }
-    /* Always keep COD in the list — never hide it */
+    /* Always keep COD in the list — never hide or grey it out */
     showEl(row);
     row.removeAttribute("hidden");
-    row.classList.remove("hide", "sf-hidden");
-    if (blockCod) {
-      cod.disabled = true;
-      row.classList.add("is-disabled");
-      row.setAttribute("aria-disabled", "true");
-      if (cod.checked) {
-        /* Clear COD only — do not auto-select another payment */
-        cod.checked = false;
-      }
-    } else {
-      cod.disabled = false;
-      row.classList.remove("is-disabled");
-      row.removeAttribute("aria-disabled");
-    }
+    row.classList.remove("hide", "sf-hidden", "is-disabled");
+    row.removeAttribute("aria-disabled");
+    cod.disabled = false;
     setClickedForRadios("payment_id");
     syncPayment();
   }
@@ -1198,6 +1175,24 @@ border-color:#ff6100;background:#fff
     var cb = document.getElementById("want-alternate-recipient");
     var fields = document.getElementById("alternate-recipient-fields");
     var label = document.querySelector("label.co-invoice-check[for=want-alternate-recipient]");
+    /* Лизинг + доставка до адрес: hide „Друг ще получи пратката ми“ entirely. */
+    var pay = document.querySelector("input[name=payment_id]:checked");
+    var isLeasing = !!(pay && String(pay.value) === "8");
+    var isAddress = getActiveShipPanelKey() === "address";
+    if (isLeasing && isAddress) {
+      if (cb) cb.checked = false;
+      if (label) {
+        label.classList.remove("is-checked");
+        hideEl(label);
+        label.setAttribute("hidden", "");
+      }
+      hideEl(fields);
+      return;
+    }
+    if (label) {
+      showEl(label);
+      label.removeAttribute("hidden");
+    }
     var wanted = !!(cb && cb.checked);
     if (label) {
       if (wanted) label.classList.add("is-checked");
@@ -1424,6 +1419,7 @@ border-color:#ff6100;background:#fff
     }
     if (val === "7") showEl(bank);
     else hideEl(bank);
+    syncAlternateRecipient();
   }
 
   /** Mobile (≤1100px): scroll expandable option row to top under sticky header. */
@@ -4567,7 +4563,7 @@ main.cl > .pw.cl,#checkout ~ #checkout-steps{/* noop */}
 </div>
 </div>
 <span class="co-option-row__price"><em class="co-option-row__badge">БЕЗПЛАТНО</em></span>
-<span class="co-option-row__hint"><strong><u>НЕ ПОДДЪРЖА НАЛОЖЕН ПЛАТЕЖ. ПРАТКИ С ПРЕСТОЙ 48 ЧАСА</u></strong></span>
+<span class="co-option-row__hint">Доставка до BOX NOW автомат · престой 48 часа</span>
 </div>
 </div>
 <div class="co-option-row" data-locker-courier-row=speedy>
@@ -4612,8 +4608,8 @@ main.cl > .pw.cl,#checkout ~ #checkout-steps{/* noop */}
 
 
 <div class="co-option-stack" role=radiogroup aria-label="Метод на плащане">
-<label class="co-option-row is-disabled" data-payment=cod aria-disabled=true>
-<input type=radio name=payment_id value=1 autocomplete=off disabled>
+<label class="co-option-row" data-payment=cod>
+<input type=radio name=payment_id value=1 autocomplete=off>
 <span class="co-option-row__body">
 <span class="co-option-row__copy">
 <span class="co-option-row__title">Наложен платеж</span>

@@ -1,6 +1,5 @@
 /**
- * COD (наложен платеж) must be disabled only for BOX NOW locker.
- * Speedy / Еконт автомат must allow COD.
+ * COD (наложен платеж) must stay enabled for BOX NOW, Speedy, and Еконт lockers.
  */
 const { chromium } = require("playwright");
 
@@ -52,17 +51,18 @@ async function selectLocker(page, value) {
   let st = await readCod(page);
   assert(st.ship === "boxnow", "ship boxnow: " + JSON.stringify(st));
   assert(st.locker === "boxnow", "locker boxnow: " + JSON.stringify(st));
-  assert(st.disabled && st.isDisabledClass, "COD must be blocked on BOX NOW: " + JSON.stringify(st));
+  assert(!st.disabled && !st.isDisabledClass, "COD must be allowed on BOX NOW: " + JSON.stringify(st));
+
+  await page.locator("label[data-payment=cod]").click();
+  await page.waitForTimeout(150);
+  st = await readCod(page);
+  assert(st.checked && !st.disabled, "must select COD on BOX NOW: " + JSON.stringify(st));
 
   await selectLocker(page, "speedy");
   st = await readCod(page);
   assert(st.locker === "speedy", "locker speedy: " + JSON.stringify(st));
   assert(!st.disabled && !st.isDisabledClass, "COD must be allowed on Speedy locker: " + JSON.stringify(st));
-
-  await page.locator("label[data-payment=cod]").click();
-  await page.waitForTimeout(150);
-  st = await readCod(page);
-  assert(st.checked && !st.disabled, "must select COD on Speedy locker: " + JSON.stringify(st));
+  assert(st.checked, "COD selection should remain on Speedy locker: " + JSON.stringify(st));
 
   await selectLocker(page, "econt");
   st = await readCod(page);
@@ -72,8 +72,8 @@ async function selectLocker(page, value) {
 
   await selectLocker(page, "boxnow");
   st = await readCod(page);
-  assert(st.disabled && st.isDisabledClass, "COD blocked again on BOX NOW: " + JSON.stringify(st));
-  assert(!st.checked, "COD must be cleared when switching to BOX NOW: " + JSON.stringify(st));
+  assert(!st.disabled && !st.isDisabledClass, "COD still allowed on BOX NOW: " + JSON.stringify(st));
+  assert(st.checked, "COD selection should remain on BOX NOW: " + JSON.stringify(st));
 
   console.log("PASS locker-cod-speedy-econt");
   await browser.close();

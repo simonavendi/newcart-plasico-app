@@ -34,46 +34,21 @@ fs.mkdirSync(MEDIA, { recursive: true });
 
   const onBoxnow = await page.evaluate(() => {
     const ship = document.querySelector('input[name="ship_to_id[2]"]:checked');
+    const lc = document.querySelector('input[name="locker_courier"]:checked');
     const cod = document.querySelector('input[name="payment_id"][value="1"]');
     const row = cod && cod.closest('label');
-    const cs = row ? getComputedStyle(row) : null;
+    const hint = document.querySelector('[data-locker-courier-row=boxnow] .co-option-row__hint');
     return {
       ship: ship && ship.value,
+      locker: lc && lc.value,
       codDisabled: !!(cod && cod.disabled),
-      codChecked: !!(cod && cod.checked),
-      rowHidden: !!(row && (row.hidden || row.classList.contains('hide') || getComputedStyle(row).display === 'none')),
       isDisabledClass: !!(row && row.classList.contains('is-disabled')),
-      opacity: cs && cs.opacity,
-      cursor: cs && cs.cursor,
-      pointerEvents: cs && cs.pointerEvents,
-      payChecked: (document.querySelector('input[name="payment_id"]:checked') || {}).value || null
+      hint: hint ? hint.textContent.trim() : null
     };
   });
   console.log('ON_BOXNOW', JSON.stringify(onBoxnow, null, 2));
-  await shot('boxnow-cod-disabled.png', '#checkout-payments .co-option-stack');
+  await shot('boxnow-cod-enabled.png', '#checkout-payments .co-option-stack');
 
-  // Switch to address delivery — COD should re-enable
-  await page.locator('#step-ship-method .co-option-row').filter({ hasText: 'До адрес' }).click();
-  await page.waitForTimeout(200);
-
-  const onAddress = await page.evaluate(() => {
-    const ship = document.querySelector('input[name="ship_to_id[2]"]:checked');
-    const cod = document.querySelector('input[name="payment_id"][value="1"]');
-    const row = cod && cod.closest('label');
-    const cs = row ? getComputedStyle(row) : null;
-    return {
-      ship: ship && ship.value,
-      codDisabled: !!(cod && cod.disabled),
-      isDisabledClass: !!(row && row.classList.contains('is-disabled')),
-      opacity: cs && cs.opacity,
-      cursor: cs && cs.cursor,
-      pointerEvents: cs && cs.pointerEvents
-    };
-  });
-  console.log('ON_ADDRESS', JSON.stringify(onAddress, null, 2));
-  await shot('boxnow-cod-enabled-address.png', '#checkout-payments .co-option-stack');
-
-  // Select COD, then switch back to Box Now — must deselect + grey out
   await page.locator('label[data-payment=cod]').click();
   await page.waitForTimeout(100);
   const codSelected = await page.evaluate(() => {
@@ -81,58 +56,16 @@ fs.mkdirSync(MEDIA, { recursive: true });
     return { checked: !!(cod && cod.checked), disabled: !!(cod && cod.disabled) };
   });
   console.log('COD_SELECTED', JSON.stringify(codSelected));
-
-  await page.locator('#step-ship-method .co-option-row').filter({ hasText: 'Автомат' }).click();
-  await page.waitForTimeout(200);
-
-  const afterSwitch = await page.evaluate(() => {
-    const ship = document.querySelector('input[name="ship_to_id[2]"]:checked');
-    const cod = document.querySelector('input[name="payment_id"][value="1"]');
-    const row = cod && cod.closest('label');
-    const pay = document.querySelector('input[name="payment_id"]:checked');
-    const cs = row ? getComputedStyle(row) : null;
-    return {
-      ship: ship && ship.value,
-      codDisabled: !!(cod && cod.disabled),
-      codChecked: !!(cod && cod.checked),
-      rowHidden: !!(row && (row.hidden || row.classList.contains('hide') || getComputedStyle(row).display === 'none')),
-      isDisabledClass: !!(row && row.classList.contains('is-disabled')),
-      opacity: cs && Number(cs.opacity),
-      payChecked: pay ? pay.value : null,
-      payDisabled: pay ? !!pay.disabled : null
-    };
-  });
-  console.log('AFTER_SWITCH_TO_BOXNOW', JSON.stringify(afterSwitch, null, 2));
-  await shot('boxnow-cod-deselected.png', '#checkout-payments .co-option-stack');
-
-  // Try clicking COD while Box Now — should stay unselected
-  await page.evaluate(() => {
-    const row = document.querySelector('label[data-payment=cod]');
-    if (row) row.click();
-  });
-  await page.waitForTimeout(100);
-  const clickBlocked = await page.evaluate(() => {
-    const cod = document.querySelector('input[name="payment_id"][value="1"]');
-    return { checked: !!(cod && cod.checked), disabled: !!(cod && cod.disabled) };
-  });
-  console.log('CLICK_WHILE_DISABLED', JSON.stringify(clickBlocked));
+  await shot('boxnow-cod-selected.png', '#checkout-payments .co-option-stack');
 
   const ok =
     onBoxnow.ship === 'boxnow' &&
-    onBoxnow.codDisabled === true &&
-    onBoxnow.rowHidden === false &&
-    onBoxnow.isDisabledClass === true &&
-    Number(onBoxnow.opacity) < 0.7 &&
-    onAddress.ship === '1' &&
-    onAddress.codDisabled === false &&
-    onAddress.isDisabledClass === false &&
+    onBoxnow.locker === 'boxnow' &&
+    onBoxnow.codDisabled === false &&
+    onBoxnow.isDisabledClass === false &&
+    !/НЕ ПОДДЪРЖА НАЛОЖЕН/i.test(onBoxnow.hint || '') &&
     codSelected.checked === true &&
-    afterSwitch.codDisabled === true &&
-    afterSwitch.codChecked === false &&
-    afterSwitch.rowHidden === false &&
-    /* COD cleared only — no auto-select of another payment */
-    afterSwitch.payChecked !== '1' &&
-    clickBlocked.checked === false;
+    codSelected.disabled === false;
 
   console.log(ok ? 'PASS' : 'FAIL');
   await browser.close();

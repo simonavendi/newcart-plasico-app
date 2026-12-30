@@ -8,3 +8,8 @@ _patch_boxnow_v5.py
 .DS_Store
 .vercel
 node_modules
+
+# Environment secrets
+.env
+.env.*
+!.env.example

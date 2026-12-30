@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS order_tracking_tokens (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_order_tracking_tokens_one_active
+CREATE INDEX IF NOT EXISTS idx_order_tracking_tokens_active_order
   ON order_tracking_tokens(order_id)
   WHERE revoked_at IS NULL;
 

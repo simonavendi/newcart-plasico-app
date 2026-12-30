@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="bg" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Проследяване на поръчка | Plasico</title>
+  <meta name="robots" content="noindex, nofollow"/>
+  <meta name="referrer" content="no-referrer"/>
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate"/>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --card: #ffffff;
+      --ink: #17171a;
+      --muted: #5c5f66;
+      --border: #e5e7eb;
+      --accent: #07a857;
+      --accent-dark: #069449;
+      --accent-soft: rgba(7, 168, 87, 0.1);
+      --warn-soft: #fff7ed;
+      --warn-ink: #c2410c;
+      --err-soft: #fef2f2;
+      --err-ink: #b91c1c;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand span { color: var(--accent); }
+    .secure-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .order-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .order-num {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+    .status-badge.warn { background: var(--warn-soft); color: var(--warn-ink); }
+    .status-badge.err { background: var(--err-soft); color: var(--err-ink); }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 18px 0 6px;
+    }
+    .step {
+      position: relative;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .step-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      margin: 0 auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+    .step.done .step-dot, .step.active .step-dot {
+      background: var(--accent);
+      color: #fff;
+    }
+    .step.active { color: var(--ink); font-weight: 700; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+      .stepper { gap: 4px; font-size: 11px; }
+    }
+    .kv {
+      background: #fafafa;
+      border: 1px solid #eef0f3;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kv-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kv-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .waybill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .copy-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent-dark); }
+    .pickup-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+    .pickup-box h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: #166534;
+    }
+    .pickup-box p {
+      margin: 0;
+      font-size: 14px;
+      color: #14532d;
+    }
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .timeline li {
+      position: relative;
+      padding: 0 0 14px 20px;
+      border-left: 2px solid #e5e7eb;
+      margin-left: 6px;
+    }
+    .timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+    .timeline li::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .ev-title { font-weight: 700; font-size: 14px; }
+    .ev-meta { font-size: 12px; color: var(--muted); }
+    .state-box {
+      text-align: center;
+      padding: 36px 20px;
+    }
+    .state-box h2 { margin: 0 0 8px; font-size: 20px; }
+    .state-box p { margin: 0; color: var(--muted); font-size: 14px; }
+    .muted-foot {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="brand-bar">
+      <a class="brand" href="/">PLASICO<span>.BG</span></a>
+      <span class="secure-pill">Защитен линк за проследяване</span>
+    </header>
+
+    <section id="loadingCard" class="card state-box">
+      <h2>Зареждане на информацията за пратката…</h2>
+      <p>Моля, изчакайте момент.</p>
+    </section>
+
+    <section id="errorCard" class="card state-box" hidden>
+      <h2 id="errorTitle">Линкът за проследяване е невалиден или изтекъл</h2>
+      <p id="errorDesc">Проверете дали сте отворили пълния линк от полученото съобщение или се свържете с екипа на Plasico.</p>
+    </section>
+
+    <div id="trackingContent" hidden>
+      <section class="card">
+        <div class="order-head">
+          <h1 class="order-num" id="orderNumber">Поръчка №—</h1>
+          <span class="status-badge" id="orderStatusBadge">—</span>
+        </div>
+
+        <div class="stepper" id="stepper" aria-label="Етапи на доставката">
+          <div class="step" data-step="1"><div class="step-dot">1</div>Потвърдена</div>
+          <div class="step" data-step="2"><div class="step-dot">2</div>Изпратена</div>
+          <div class="step" data-step="3"><div class="step-dot">3</div>За получаване</div>
+          <div class="step" data-step="4"><div class="step-dot">4</div>Получена</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Детайли за доставката</h2>
+        <div class="grid">
+          <div class="kv">
+            <div class="kv-label">Куриер</div>
+            <div class="kv-val" id="courierName">—</div>
+          </div>
+          <div class="kv">
+            <div class="kv-label">Товарителница</div>
+            <div class="kv-val waybill-row">
+              <span id="waybillNumber">—</span>
+              <button type="button" class="copy-btn" id="copyWaybillBtn" hidden>Копирай</button>
+            </div>
+          </div>
+          <div class="kv">
+            <div class="kv-label">Статус на пратката</div>
+            <div class="kv-val" id="shipmentStatus">—</div>
+          </div>
+          <div class="kv">
+            <div class="kv-label">Очаквана доставка</div>
+            <div class="kv-val" id="expectedDelivery">—</div>
+          </div>
+        </div>
+
+        <div id="pickupBox" class="pickup-box" hidden>
+          <h3>Място и инструкции за получаване</h3>
+          <p id="pickupLocation"></p>
+          <p id="pickupInstructions" style="margin-top:6px;"></p>
+        </div>
+      </section>
+
+      <section class="card" id="eventsCard" hidden>
+        <h2 class="section-title">История на пратката</h2>
+        <ul class="timeline" id="eventsList"></ul>
+      </section>
+
+      <p class="muted-foot" id="lastCheckedNote"></p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      function extractToken() {
+        var parts = window.location.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+        if (parts.length >= 2 && (parts[0] === "orderdetails" || parts[0] === "track")) {
+          return parts[1];
+        }
+        var qs = new URLSearchParams(window.location.search);
+        return qs.get("token") || "";
+      }
+
+      function formatDateBg(iso) {
+        if (!iso) return "Ще бъде уточнена от куриера";
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+        return m ? (m[3] + "." + m[2] + "." + m[1]) : iso;
+      }
+
+      function formatDateTimeBg(iso) {
+        if (!iso) return "";
+        try {
+          return new Intl.DateTimeFormat("bg-BG", {
+            timeZone: "Europe/Sofia",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+          }).format(new Date(iso));
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function computeStep(t) {
+        var s = t.shipmentStatus;
+        if (s === "collected" || s === "delivered" || t.orderStatus === "delivered") return 4;
+        if (s === "ready_for_collection" || t.orderStatus === "ready_for_collection") return 3;
+        if (s === "handed_over" || s === "in_transit" || s === "out_for_delivery" || t.orderStatus === "shipped") return 2;
+        return 1;
+      }
+
+      function showError(title, desc) {
+        document.getElementById("loadingCard").hidden = true;
+        document.getElementById("trackingContent").hidden = true;
+        document.getElementById("errorTitle").textContent = title;
+        document.getElementById("errorDesc").textContent = desc;
+        document.getElementById("errorCard").hidden = false;
+      }
+
+      var token = extractToken();
+      if (!token) {
+        showError("Линкът за проследяване е невалиден или изтекъл", "Липсва код за проследяване в адреса.");
+        return;
+      }
+
+      fetch("/api/track/" + encodeURIComponent(token), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      })
+        .then(function (res) {
+          if (res.status === 429) {
+            throw { title: "Твърде много заявки", desc: "Моля, изчакайте минута и опитайте отново." };
+          }
+          if (!res.ok) {
+            throw {
+              title: "Линкът за проследяване е невалиден или изтекъл",
+              desc: "Възможно е линкът да е изтекъл или подновен. Свържете се с нас при нужда."
+            };
+          }
+          return res.json();
+        })
+        .then(function (payload) {
+          var t = payload.tracking;
+          document.getElementById("loadingCard").hidden = true;
+          document.getElementById("trackingContent").hidden = false;
+
+          document.getElementById("orderNumber").textContent = "Поръчка №" + t.orderNumber;
+          var badge = document.getElementById("orderStatusBadge");
+          badge.textContent = t.shipmentStatusLabel || t.orderStatusLabel;
+          if (t.orderStatus === "cancelled" || t.orderStatus === "returned") badge.classList.add("err");
+          else if (t.shipmentStatus === "ready_for_collection") badge.classList.add("warn");
+
+          var stepNum = computeStep(t);
+          document.querySelectorAll("#stepper .step").forEach(function (el) {
+            var n = Number(el.getAttribute("data-step"));
+            if (n < stepNum) el.classList.add("done");
+            else if (n === stepNum) el.classList.add("active");
+          });
+
+          document.getElementById("courierName").textContent = t.courierName || "Очаква разпределение";
+          document.getElementById("waybillNumber").textContent = t.waybillNumber || "Все още няма издадена";
+          if (t.waybillNumber) {
+            var copyBtn = document.getElementById("copyWaybillBtn");
+            copyBtn.hidden = false;
+            copyBtn.addEventListener("click", function () {
+              if (navigator.clipboard) {
+                navigator.clipboard.writeText(t.waybillNumber).then(function () {
+                  copyBtn.textContent = "Копирано";
+                  setTimeout(function () { copyBtn.textContent = "Копирай"; }, 1800);
+                });
+              }
+            });
+          }
+
+          document.getElementById("shipmentStatus").textContent =
+            t.shipmentStatusDescription || t.shipmentStatusLabel || t.orderStatusLabel;
+          document.getElementById("expectedDelivery").textContent = formatDateBg(t.expectedDeliveryDate);
+
+          if (t.pickupLocation || t.pickupInstructions) {
+            document.getElementById("pickupBox").hidden = false;
+            document.getElementById("pickupLocation").textContent = t.pickupLocation
+              ? "Локация: " + t.pickupLocation
+              : "";
+            document.getElementById("pickupInstructions").textContent = t.pickupInstructions || "";
+          }
+
+          if (Array.isArray(t.events) && t.events.length > 0) {
+            var list = document.getElementById("eventsList");
+            list.innerHTML = "";
+            t.events.forEach(function (ev) {
+              var li = document.createElement("li");
+              var title = document.createElement("div");
+              title.className = "ev-title";
+              title.textContent = ev.description || ev.statusLabel;
+              var meta = document.createElement("div");
+              meta.className = "ev-meta";
+              meta.textContent = formatDateTimeBg(ev.occurredAt) + (ev.location ? " · " + ev.location : "");
+              li.appendChild(title);
+              li.appendChild(meta);
+              list.appendChild(li);
+            });
+            document.getElementById("eventsCard").hidden = false;
+          }
+
+          if (t.lastCheckedAt) {
+            document.getElementById("lastCheckedNote").textContent =
+              "Последна проверка при куриера: " + formatDateTimeBg(t.lastCheckedAt) + " (Europe/Sofia)";
+          }
+        })
+        .catch(function (err) {
+          showError(
+            (err && err.title) || "Линкът за проследяване е невалиден или изтекъл",
+            (err && err.desc) || "Моля, опитайте отново по-късно."
+          );
+        });
+    })();
+  </script>
+</body>
+</html>
